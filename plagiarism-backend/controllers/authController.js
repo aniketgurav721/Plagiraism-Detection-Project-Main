@@ -2,6 +2,11 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
+/**
+ * Registers a new user with a hashed password.
+ * @param {import("express").Request} req - Express request with email and password in body.
+ * @param {import("express").Response} res - Express response.
+ */
 exports.signup = async (req, res) => {
   const { email, password } = req.body;
 
@@ -22,6 +27,11 @@ exports.signup = async (req, res) => {
   }
 };
 
+/**
+ * Authenticates a user and returns a JWT token.
+ * @param {import("express").Request} req - Express request with email and password in body.
+ * @param {import("express").Response} res - Express response.
+ */
 exports.signin = async (req, res) => {
   const { email, password } = req.body;
 
@@ -43,7 +53,7 @@ exports.signin = async (req, res) => {
     const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, {
       expiresIn: "1h",
     });
-    res.status(200).json({ token, message: "Login successful." });
+    res.status(200).json({ token, email, message: "Login successful." });
   } catch (error) {
     res.status(500).json({ error: "Internal server error." });
   }

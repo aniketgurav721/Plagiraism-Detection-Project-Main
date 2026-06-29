@@ -1,36 +1,14 @@
-const openai = require("../config/openai");
+const getOpenAIClient = require("../config/openai");
 
-exports.checkPlagiarism = async (req, res) => {
-  const { targetContent, articles } = req.body;
-
-  if (!targetContent || !Array.isArray(articles)) {
-    return res.status(400).json({
-      error: "Target content and articles array are required.",
-    });
-  }
-
-  try {
-    const allArticlesContent = articles
-      .map((article) => article.content)
-      .join("\n");
-
-    const { similarityPercentage, matched_text, highlightedTextFromIp } =
-      await compareContentSimilarity(targetContent, allArticlesContent);
-
-    res.json({
-      similarityPercentage,
-      matched_text,
-      highlightedTextFromIp,
-    });
-  } catch (error) {
-    res.status(500).json({
-      error: "An error occurred during the batch plagiarism check.",
-    });
-  }
-};
-
+/**
+ * Compares user text against fetched articles using OpenAI and returns similarity metrics.
+ * @param {string} inputContent - Text submitted by the user.
+ * @param {string} allArticlesContent - Combined content from reference articles.
+ * @returns {Promise<{similarityPercentage: number, matched_text: string, highlightedTextFromIp: string}>}
+ */
 const compareContentSimilarity = async (inputContent, allArticlesContent) => {
   try {
+    const openai = getOpenAIClient();
     const response = await openai.chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
@@ -44,10 +22,10 @@ const compareContentSimilarity = async (inputContent, allArticlesContent) => {
           content: `
               Text 1:
               ${inputContent}
-  
+
               Text 2:
               ${allArticlesContent}
-  
+
               Please provide the similarity percentage and highlight the matched sections in Text 1 only.
             `,
         },
@@ -55,7 +33,6 @@ const compareContentSimilarity = async (inputContent, allArticlesContent) => {
     });
 
     const similarityResponse = response.choices[0].message.content;
-    console.log(similarityResponse);
 
     const similarityPercentageMatch = similarityResponse.match(
       /Similarity Percentage: \s*[:=]?\s*(\d+(\.\d+)?)/i
@@ -82,11 +59,41 @@ const compareContentSimilarity = async (inputContent, allArticlesContent) => {
       highlightedTextFromIp: finalContent,
     };
   } catch (error) {
-    console.error("Error comparing contents:", {
-      message: error.message,
-      response: error.response?.data,
-      stack: error.stack,
-    });
+    console.error("Error comparing contents:", error.message);
     throw new Error("Failed to compare contents.");
+  }
+};
+
+/**
+ * Runs a batch plagiarism check against multiple articles.
+ * @param {import("express").Request} req - Express request with targetContent and articles in body.
+ * @param {import("express").Response} res - Express response.
+ */
+exports.checkPlagiarism = async (req, res) => {
+  const { targetContent, articles } = req.body;
+
+  if (!targetContent || !Array.isArray(articles)) {
+    return res.status(400).json({
+      error: "Target content and articles array are required.",
+    });
+  }
+
+  try {
+    const allArticlesContent = articles
+      .map((article) => article.content)
+      .join("\n");
+
+    const { similarityPercentage, matched_text, highlightedTextFromIp } =
+      await compareContentSimilarity(targetContent, allArticlesContent);
+
+    res.json({
+      similarityPercentage,
+      matched_text,
+      highlightedTextFromIp,
+    });
+  } catch (error) {
+    res.status(500).json({
+      error: "An error occurred during the batch plagiarism check.",
+    });
   }
 };

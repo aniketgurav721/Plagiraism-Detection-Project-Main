@@ -1,33 +1,51 @@
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
-const connectToMongoDB = require("./config/db");
 
-// Routes
+const validateEnv = require("./config/env");
+const connectToMongoDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const articleRoutes = require("./routes/articleRoutes");
 const plagiarismRoutes = require("./routes/plagiarismRoutes");
 const paraphraseRoute = require("./routes/paraphraseRoute");
 
-
+validateEnv();
 
 const app = express();
-app.use(cors({ origin: "http://localhost:3001" }));
+
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim());
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error("Not allowed by CORS"));
+    },
+    credentials: true,
+  })
+);
 app.use(express.json());
 
-// Connect to MongoDB
-connectToMongoDB(process.env.MONGODB_URI || "mongodb://localhost:27017/authDB");
+/**
+ * Health check endpoint for load balancers and deployment probes.
+ */
+app.get("/api/health", (_req, res) => {
+  res.status(200).json({ status: "ok", service: "plagguard-api" });
+});
 
-// Routes
+connectToMongoDB(process.env.MONGODB_URI);
+
 app.use("/api/auth", authRoutes);
 app.use("/api/articles", articleRoutes);
 app.use("/api/plagiarism", plagiarismRoutes);
 app.use("/api/paraphrase", paraphraseRoute);
 
-
-// Start server
-// const PORT = process.env.PORT || 5000;
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

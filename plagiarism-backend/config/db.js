@@ -1,11 +1,13 @@
 const mongoose = require("mongoose");
 
-const connectToMongoDB = async (MONGODB_URI) => {
+/**
+ * Connects the application to MongoDB.
+ * @param {string} mongoUri - MongoDB connection string.
+ * @returns {Promise<void>}
+ */
+const connectToMongoDB = async (mongoUri) => {
   try {
-    await mongoose.connect(MONGODB_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
+    await mongoose.connect(mongoUri);
     console.log("MongoDB connected successfully.");
   } catch (error) {
     console.error("Error connecting to MongoDB:", error.message);

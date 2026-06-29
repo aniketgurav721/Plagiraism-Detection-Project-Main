@@ -1,7 +1,19 @@
 const { OpenAI } = require("openai");
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY.trim(),
-});
+let openaiClient = null;
 
-module.exports = openai;
+/**
+ * Returns a singleton OpenAI client instance.
+ * Lazily initialized on first use after env validation.
+ * @returns {import("openai").OpenAI}
+ */
+const getOpenAIClient = () => {
+  if (!openaiClient) {
+    openaiClient = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY.trim(),
+    });
+  }
+  return openaiClient;
+};
+
+module.exports = getOpenAIClient;

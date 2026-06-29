@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import apiClient from "../../api/client";
+import { API_ENDPOINTS } from "../../config/constants";
 
+/**
+ * User registration form.
+ */
 const SignUp = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -8,6 +13,10 @@ const SignUp = () => {
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
+  /**
+   * Validates passwords and creates a new user account.
+   * @param {React.FormEvent} e
+   */
   const handleSignUp = async (e) => {
     e.preventDefault();
     setError("");
@@ -18,28 +27,17 @@ const SignUp = () => {
     }
 
     try {
-      const response = await fetch("http://localhost:5000/api/auth/signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to sign up. Try again.");
-      }
-
+      await apiClient.post(API_ENDPOINTS.AUTH.SIGNUP, { email, password });
       navigate("/signin");
     } catch (err) {
-      setError(err.message);
+      setError(err.response?.data?.error || "Failed to sign up. Try again.");
     }
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen">
+    <div className="flex flex-col items-center justify-center min-h-[60vh] w-full max-w-md mx-auto">
       <form
-        className="bg-white p-8 shadow-lg w-full max-w-md" 
+        className="bg-white p-8 shadow-lg rounded-lg w-full"
         onSubmit={handleSignUp}
       >
         <h2 className="text-2xl font-bold mb-6 text-center">Sign Up</h2>
@@ -50,6 +48,7 @@ const SignUp = () => {
           placeholder="Email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          required
         />
         <input
           type="password"
@@ -57,6 +56,7 @@ const SignUp = () => {
           placeholder="Set Your Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          required
         />
         <input
           type="password"
@@ -64,25 +64,23 @@ const SignUp = () => {
           placeholder="Confirm Your Password"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
+          required
         />
         <button
           type="submit"
-          className="w-full bg-blue-500 text-white py-2 rounded hover:bg-blue-600"
+          className="w-full bg-black text-white py-2 rounded hover:bg-gray-800"
         >
           Sign Up
         </button>
         <p className="mt-4 text-sm text-center">
           Already have an account?{" "}
-          <a
-            href="/signin"
+          <button
+            type="button"
             className="text-blue-500 hover:underline"
-            onClick={(e) => {
-              e.preventDefault();
-              navigate("/signin");
-            }}
+            onClick={() => navigate("/signin")}
           >
             Sign In
-          </a>
+          </button>
         </p>
       </form>
     </div>

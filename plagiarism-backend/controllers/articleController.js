@@ -1,5 +1,10 @@
 const axios = require("axios");
 
+/**
+ * Fetches news articles from NewsAPI matching the query and sources.
+ * @param {import("express").Request} req - Express request with query and sources in body.
+ * @param {import("express").Response} res - Express response.
+ */
 exports.fetchArticles = async (req, res) => {
   const { query, sources } = req.body;
 
@@ -14,19 +19,14 @@ exports.fetchArticles = async (req, res) => {
       process.env.NEWSAPI_KEY
     }`;
 
-    console.log("NewsAPI URL:", url);
-
     const response = await axios.get(url);
-    console.log("NewsAPI Response:", response.data);
-
     const articles = response.data.articles || [];
     res.json({ articles });
   } catch (error) {
     console.error("Error fetching articles:", error.message);
 
     if (error.response) {
-      console.error("Error Response Data:", error.response.data);
-      console.error("Error Response Status:", error.response.status);
+      console.error("NewsAPI error status:", error.response.status);
     }
 
     res.status(500).json({ error: "Failed to fetch articles." });
